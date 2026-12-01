@@ -30,7 +30,6 @@ import com.google.gson.JsonParseException;
 import com.tobqol.loottracking.LootItems;
 import com.tobqol.loottracking.LootTrackingMemory;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.http.api.chat.Duels;
 import okhttp3.*;
 
 import javax.inject.Inject;
@@ -113,28 +112,36 @@ public class CustomChatClient
             }
 
             InputStream in = response.body().byteStream();
-            Duels duels = gson.fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), Duels.class);
+            DuelsResponse duels = gson.fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), DuelsResponse.class);
 
             String lastPersonalItem;
 
-            if (duels.getWinningStreak() == 0)
+            if (duels.winningStreak == 0)
             {
                 lastPersonalItem = "n/a";
             }
             else
             {
-                lastPersonalItem = LootItems.getItemLookup().get(duels.getWinningStreak());
+                lastPersonalItem = LootItems.getItemLookup().get(duels.winningStreak);
 
                 // Handle legacy spelling of Justiciar legs
                 if (lastPersonalItem.equalsIgnoreCase("Justiciar legguards"))
                     lastPersonalItem = "Justiciar leguards";
             }
 
-            return new LootTrackingMemory(duels.getWins(), lastPersonalItem, duels.getLosses());
+            return new LootTrackingMemory(duels.wins, lastPersonalItem, duels.losses);
         }
         catch (JsonParseException ex)
         {
             throw new IOException(ex);
         }
+    }
+
+    // Keep the wire format local instead of depending on RuneLite's HTTP API models.
+    private static class DuelsResponse
+    {
+        private int wins;
+        private int losses;
+        private int winningStreak;
     }
 }
